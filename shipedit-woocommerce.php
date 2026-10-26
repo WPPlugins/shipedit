@@ -1,0 +1,64 @@
+<?php
+/**
+ * Plugin Name: ShipEdit
+ * Plugin URI: https://shipeditapp.com
+ * Description: Let customers change shipping address or cancel unfulfilled orders within your ShipEdit edit window (thank-you and My Account order pages).
+ * Version: 0.1.8
+ * Author: CNR Consulting Services, Inc.
+ * Author URI: https://cnrcode.com
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
+ * Requires Plugins: woocommerce
+ * WC requires at least: 8.0
+ * WC tested up to: 11.2
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: shipedit
+ *
+ * Copyright (C) 2026 CNR Consulting Services, Inc.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+define('SHIPEDIT_WOO_VERSION', '0.1.8');
+define('SHIPEDIT_WOO_PLUGIN_FILE', __FILE__);
+define('SHIPEDIT_WOO_PLUGIN_DIR', plugin_dir_path(__FILE__));
+define('SHIPEDIT_WOO_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-settings.php';
+require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-storefront.php';
+
+add_action('plugins_loaded', static function () {
+    if (!class_exists('WooCommerce')) {
+        return;
+    }
+    \ShipEdit\WooCommerce\Settings::init();
+    \ShipEdit\WooCommerce\Storefront::init();
+});
+
+add_action('before_woocommerce_init', static function () {
+    if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+            'custom_order_tables',
+            SHIPEDIT_WOO_PLUGIN_FILE,
+            true
+        );
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+            'cart_checkout_blocks',
+            SHIPEDIT_WOO_PLUGIN_FILE,
+            true
+        );
+    }
+});

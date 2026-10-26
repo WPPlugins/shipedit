@@ -1,0 +1,124 @@
+<?php
+
+namespace ShipEdit\WooCommerce;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+final class Settings
+{
+    public const OPTION_KEY = 'shipedit_woo_settings';
+
+    public static function init(): void
+    {
+        add_action('admin_menu', [self::class, 'register_menu']);
+        add_action('admin_init', [self::class, 'register_settings']);
+        // options.php defaults to manage_options; match the menu capability so shop managers can save.
+        add_filter('option_page_capability_shipedit_woo', [self::class, 'option_page_capability']);
+    }
+
+    public static function option_page_capability(): string
+    {
+        return 'manage_woocommerce';
+    }
+
+    public static function get(): array
+    {
+        $defaults = [
+            'api_base_url' => '',
+            'integration_key' => '',
+        ];
+        $stored = get_option(self::OPTION_KEY, []);
+        if (!is_array($stored)) {
+            $stored = [];
+        }
+        return array_merge($defaults, $stored);
+    }
+
+    public static function register_menu(): void
+    {
+        add_submenu_page(
+            'woocommerce',
+            'ShipEdit',
+            'ShipEdit',
+            'manage_woocommerce',
+            'shipedit-woo',
+            [self::class, 'render_page']
+        );
+    }
+
+    public static function register_settings(): void
+    {
+        register_setting('shipedit_woo', self::OPTION_KEY, [
+            'type' => 'array',
+            'sanitize_callback' => [self::class, 'sanitize'],
+            'default' => [],
+        ]);
+    }
+
+    public static function sanitize($input): array
+    {
+        $input = is_array($input) ? $input : [];
+        return [
+            'api_base_url' => isset($input['api_base_url'])
+                ? esc_url_raw(untrailingslashit(trim((string) $input['api_base_url'])))
+                : '',
+            'integration_key' => isset($input['integration_key'])
+                ? sanitize_text_field(trim((string) $input['integration_key']))
+                : '',
+        ];
+    }
+
+    public static function render_page(): void
+    {
+        if (!current_user_can('manage_woocommerce')) {
+            return;
+        }
+        $settings = self::get();
+        ?>
+        <div class="wrap">
+            <h1>ShipEdit</h1>
+            <?php
+            // WooCommerce submenu (not Settings): show the options.php "Settings saved." notice once.
+            settings_errors();
+            ?>
+            <p>Connect this store to your ShipEdit company. Create the company and connect WooCommerce in the ShipEdit company admin, then paste the values here.</p>
+            <form method="post" action="options.php">
+                <?php settings_fields('shipedit_woo'); ?>
+                <table class="form-table" role="presentation">
+                    <tr>
+                        <th scope="row"><label for="shipedit_api_base_url">API base URL</label></th>
+                        <td>
+                            <input
+                                name="<?php echo esc_attr(self::OPTION_KEY); ?>[api_base_url]"
+                                id="shipedit_api_base_url"
+                                type="url"
+                                class="regular-text"
+                                value="<?php echo esc_attr($settings['api_base_url']); ?>"
+                                placeholder="https://shipeditapp.com"
+                            />
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="shipedit_integration_key">Integration key</label></th>
+                        <td>
+                            <input
+                                name="<?php echo esc_attr(self::OPTION_KEY); ?>[integration_key]"
+                                id="shipedit_integration_key"
+                                type="text"
+                                class="regular-text"
+                                value="<?php echo esc_attr($settings['integration_key']); ?>"
+                                autocomplete="off"
+                            />
+                            <p class="description">Store identifier from ShipEdit company admin. It appears in storefront page source and is not a secret.</p>
+                        </td>
+                    </tr>
+                </table>
+                <?php submit_button('Save settings'); ?>
+            </form>
+            <p>Customers see change-address / cancel on the <strong>order received</strong> page and <strong>My Account > View order</strong>, while the edit window is open and the order is unfulfilled.</p>
+        </div>
+        <?php
+    }
+}
