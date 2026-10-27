@@ -1,30 +1,52 @@
 === ShipEdit ===
 Contributors: cnrcodetech
-Tags: woocommerce, shipping, address change, order cancel, post-purchase
+Tags: woocommerce, change shipping address, edit order, cancel order, address change
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 0.1.8
+Stable tag: 0.1.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 8.0
 WC tested up to: 11.2
 
-Let customers change their shipping address or cancel unfulfilled orders within your ShipEdit edit window.
+Let WooCommerce customers change their shipping address or cancel an order before you ship, right from the thank-you and My Account order pages.
 
 == Description ==
 
-ShipEdit is a thin WooCommerce connector plugin. It shows change-address and cancel actions on your storefront after checkout, and talks to the ShipEdit cloud service for eligibility and updates. Edit windows, destination rules, billing, and activity live in ShipEdit, not inside WordPress.
+A customer types the wrong street, picks an old address, or changes their mind a minute after checkout. Then they email you, and you have to catch the order before it goes out the door.
 
-Customer surfaces:
+ShipEdit lets WooCommerce customers fix it themselves. After checkout they can edit the order's shipping address or cancel the order, from the order received (thank-you) page or from My Account > View order. You decide how long that window stays open, and once the order is fulfilled the options go away.
 
-* Order received (thank-you) page
-* My Account > View order
+It does two things: address changes and cancellations before shipping. No upsells, no product swaps.
 
-Actions only appear when the order is still editable under your ShipEdit rules (typically unfulfilled or on hold, within the edit window, and on an entitled plan).
+= What customers can do =
 
-You configure an API base URL and WooCommerce integration key from your ShipEdit company admin, and you also connect the store with a WooCommerce REST API key so ShipEdit can read and update orders.
+* Change the shipping address on an order that hasn't shipped yet
+* Cancel an unfulfilled order, and see whether a refund was issued or the store will handle it
+* Do it from the thank-you page right after checkout, or later from My Account > View order
+* See a plain message when a change isn't allowed, such as a PO Box, a country you don't ship to, or a closed edit window
+
+= What you control =
+
+* How long after checkout changes are allowed (the edit window)
+* Whether address changes, cancellations, or both are turned on
+* Optional destination checks: block PO Boxes and APO/FPO/DPO addresses, or only allow countries in your WooCommerce shipping zones
+* An email to you when a customer changes an address or cancels, so the packing team knows before the order ships
+* An activity log of every change in ShipEdit
+
+Changes are written to the WooCommerce order itself, so your shipping plugin, 3PL, or anything else that reads the order sees the new address.
+
+= Who it's for =
+
+Stores that pack and ship their own orders or use a 3PL, and get "can I change my address?" or "please cancel my order" emails between checkout and shipping. ShipEdit is also available for Shopify stores.
+
+= How it works =
+
+This plugin is free. It adds the change-address and cancel panel to your store and connects it to the ShipEdit service, where you set your edit window and rules. ShipEdit is a paid service at $9.99 a month for unlimited orders. Billing happens on shipeditapp.com, not inside WordPress. Setup and pricing for WooCommerce: https://shipeditapp.com/woocommerce-change-shipping-address
+
+Works with block themes and the Order Confirmation block, classic themes, High-Performance Order Storage (HPOS), and the Cart and Checkout blocks.
 
 = External services =
 
@@ -42,36 +64,73 @@ The plugin itself is free and GPL-licensed and does not license-gate features. P
 
 == Installation ==
 
-1. Upload the plugin zip via Plugins > Add New > Upload Plugin, or install from the WordPress.org plugin directory when available.
-2. Activate the plugin through the Plugins screen. WooCommerce must be active.
-3. In ShipEdit company admin, create or open your company, subscribe if needed, then connect WooCommerce with a REST API key (Read/Write).
-4. Open WooCommerce > ShipEdit in WordPress.
-5. Paste the API base URL and integration key from ShipEdit.
-6. Place a test unfulfilled order and confirm change-address / cancel appear on the thank-you page and My Account view-order.
+1. In WordPress, go to Plugins > Add New, search for "ShipEdit", then install and activate it. WooCommerce must be active. (You can also upload the zip under Plugins > Add New > Upload Plugin.)
+2. Create or open your ShipEdit company at https://shipeditapp.com/company/login and start your plan.
+3. In WordPress, go to WooCommerce > Settings > Advanced > REST API and add a key with Read/Write access.
+4. In ShipEdit, open WooCommerce and connect your store with its URL and that REST API key.
+5. Back in WordPress, open WooCommerce > ShipEdit and paste the API base URL and integration key from ShipEdit.
+6. In ShipEdit, set your edit window and choose whether customers can change addresses, cancel orders, or both.
+7. Place a test order and leave it unfulfilled. Check that Change address and Cancel order appear on the thank-you page and under My Account > View order.
 
 == Frequently Asked Questions ==
 
-= Does this plugin bill me inside WordPress? =
+= Can WooCommerce customers change their shipping address after checkout? =
 
-No. The connector is free. ShipEdit cloud billing (if you use a paid plan) is handled outside this plugin.
+Not on their own; WooCommerce doesn't offer it. With ShipEdit, customers can edit the shipping address on the thank-you page or under My Account > View order, as long as the order hasn't been fulfilled and is still inside your edit window.
 
-= Where do customers change their address? =
+= Can customers cancel their own WooCommerce order? =
 
-On the order received (thank-you) page and under My Account > View order, when the order is still within your ShipEdit edit window and rules.
+Yes, if you turn cancellations on. The order is cancelled in WooCommerce and the customer sees whether a refund was issued or whether the store will process it.
+
+= What happens once an order ships? =
+
+The options disappear. Changes are only offered while the order is unfulfilled (or on hold) and inside your edit window.
+
+= Can I block PO Boxes or countries I don't ship to? =
+
+Yes. In ShipEdit Rules you can block PO Boxes and APO/FPO/DPO addresses, and limit new addresses to countries in your WooCommerce shipping zones. The PO Box check looks at the address text, so treat it as a best-effort filter.
+
+= Will I know when a customer changes an order? =
+
+Yes. ShipEdit emails the company owner after an address change or cancellation. If a customer edits the address several times in a few minutes, you get one summary email instead of several.
+
+= Does it work with my 3PL or shipping plugin? =
+
+The new address is saved on the WooCommerce order, so anything that reads the order afterwards gets the updated address. If your 3PL has already pulled the order, check with them how they pick up changes.
+
+= Do I need a ShipEdit account? =
+
+Yes. Create a company at https://shipeditapp.com/company/login, connect the store, then paste the API base URL and integration key into WooCommerce > ShipEdit.
+
+= What does it cost? =
+
+The plugin is free. The ShipEdit service is $9.99 a month for unlimited orders, billed on shipeditapp.com. Nothing is billed inside WordPress. WooCommerce setup and pricing are on https://shipeditapp.com/woocommerce-change-shipping-address.
 
 = What data is sent to ShipEdit? =
 
 Configured stores send eligibility and update requests from the customer's browser to your API base URL, including order id, order key, and the integration key. ShipEdit also uses the WooCommerce REST API connection you authorize from company admin to read and update orders. See https://shipeditapp.com/privacy.
 
-= Do I need a ShipEdit account? =
+= Does it work with block themes? =
 
-Yes. Create a company in ShipEdit, connect the store, then paste the API base URL and integration key into WooCommerce > ShipEdit.
+Yes. It works with block themes, including the Order Confirmation block, and with classic themes. It also supports WooCommerce High-Performance Order Storage (HPOS) and the Cart and Checkout blocks.
 
-= Does it work with block themes / order confirmation blocks? =
+= Where do I get help? =
 
-Yes. The plugin injects after the WooCommerce order-confirmation-summary block when the classic thank-you hook is missing, and declares compatibility with WooCommerce custom order tables and cart/checkout blocks.
+Post in this plugin's support forum on WordPress.org, or email support@shipeditapp.com with your store URL.
+
+== Screenshots ==
+
+1. The thank-you page after checkout, with Change address and Cancel order options for an order that hasn't shipped.
+2. A customer editing the shipping address on their WooCommerce order.
+3. The order page after the new address is saved, showing the updated shipping address.
+4. Cancelling an order from My Account > View order, with the refund outcome shown.
+5. The WooCommerce > ShipEdit settings screen, where you paste the API base URL and integration key.
+6. ShipEdit rules: the edit window, address and cancel toggles, and destination checks.
 
 == Changelog ==
+
+= 0.1.9 =
+* Added sign-up and settings links so new stores can find ShipEdit company admin.
 
 = 0.1.8 =
 * Security: thank-you and My Account panels render only for visitors with the order key, order ownership, or the view_order capability, so order keys are not exposed (including block-theme order-received URLs without ?key=). Guest email fallback fixed for WooCommerce 8.0 to 8.3.
@@ -96,6 +155,9 @@ Yes. The plugin injects after the WooCommerce order-confirmation-summary block w
 * Prior connector release (thank-you / My Account panels, settings, block confirmation inject).
 
 == Upgrade Notice ==
+
+= 0.1.9 =
+Added sign-up and settings links so new stores can find ShipEdit company admin.
 
 = 0.1.8 =
 Security fix: the storefront panel only renders for authorized visitors. Also adds refund status on cancel and clearer messages when an address change is blocked. Update recommended.

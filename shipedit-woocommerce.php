@@ -3,7 +3,7 @@
  * Plugin Name: ShipEdit
  * Plugin URI: https://shipeditapp.com
  * Description: Let customers change shipping address or cancel unfulfilled orders within your ShipEdit edit window (thank-you and My Account order pages).
- * Version: 0.1.8
+ * Version: 0.1.9
  * Author: CNR Consulting Services, Inc.
  * Author URI: https://cnrcode.com
  * Requires at least: 6.0
@@ -32,7 +32,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SHIPEDIT_WOO_VERSION', '0.1.8');
+define('SHIPEDIT_WOO_VERSION', '0.1.9');
 define('SHIPEDIT_WOO_PLUGIN_FILE', __FILE__);
 define('SHIPEDIT_WOO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SHIPEDIT_WOO_PLUGIN_URL', plugin_dir_url(__FILE__));

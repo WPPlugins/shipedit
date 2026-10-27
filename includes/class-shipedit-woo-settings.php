@@ -10,12 +10,31 @@ final class Settings
 {
     public const OPTION_KEY = 'shipedit_woo_settings';
 
+    public const COMPANY_LOGIN_URL = 'https://shipeditapp.com/company/login';
+
     public static function init(): void
     {
         add_action('admin_menu', [self::class, 'register_menu']);
         add_action('admin_init', [self::class, 'register_settings']);
         // options.php defaults to manage_options; match the menu capability so shop managers can save.
         add_filter('option_page_capability_shipedit_woo', [self::class, 'option_page_capability']);
+        add_filter(
+            'plugin_action_links_' . plugin_basename(SHIPEDIT_WOO_PLUGIN_FILE),
+            [self::class, 'plugin_action_links']
+        );
+    }
+
+    /**
+     * @param array<string, string> $links
+     * @return array<string, string>
+     */
+    public static function plugin_action_links(array $links): array
+    {
+        $extra = [
+            'settings' => '<a href="' . esc_url(admin_url('admin.php?page=shipedit-woo')) . '">Settings</a>',
+            'get_started' => '<a href="' . esc_url(self::COMPANY_LOGIN_URL) . '" target="_blank" rel="noopener noreferrer">Get started</a>',
+        ];
+        return array_merge($extra, $links);
     }
 
     public static function option_page_capability(): string
@@ -76,6 +95,7 @@ final class Settings
             return;
         }
         $settings = self::get();
+        $configured = $settings['api_base_url'] !== '' && $settings['integration_key'] !== '';
         ?>
         <div class="wrap">
             <h1>ShipEdit</h1>
@@ -84,6 +104,24 @@ final class Settings
             settings_errors();
             ?>
             <p>Connect this store to your ShipEdit company. Create the company and connect WooCommerce in the ShipEdit company admin, then paste the values here.</p>
+            <?php if (!$configured) : ?>
+                <p>
+                    <a
+                        class="button button-primary"
+                        href="<?php echo esc_url(self::COMPANY_LOGIN_URL); ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >Create your ShipEdit account</a>
+                </p>
+            <?php else : ?>
+                <p>
+                    <a
+                        href="<?php echo esc_url(self::COMPANY_LOGIN_URL); ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >Open ShipEdit company admin</a>
+                </p>
+            <?php endif; ?>
             <form method="post" action="options.php">
                 <?php settings_fields('shipedit_woo'); ?>
                 <table class="form-table" role="presentation">
