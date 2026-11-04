@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 0.1.9
+Stable tag: 0.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 8.0
@@ -62,6 +62,8 @@ ShipEdit privacy policy: https://shipeditapp.com/privacy
 
 The plugin itself is free and GPL-licensed and does not license-gate features. Paid ShipEdit plans are billed by the service, not inside WordPress. Support: support@shipeditapp.com.
 
+Guides and setup help: [Change a WooCommerce shipping address before you ship](https://shipeditapp.com/woocommerce-change-shipping-address)
+
 == Installation ==
 
 1. In WordPress, go to Plugins > Add New, search for "ShipEdit", then install and activate it. WooCommerce must be active. (You can also upload the zip under Plugins > Add New > Upload Plugin.)
@@ -77,10 +79,6 @@ The plugin itself is free and GPL-licensed and does not license-gate features. P
 = Can WooCommerce customers change their shipping address after checkout? =
 
 Not on their own; WooCommerce doesn't offer it. With ShipEdit, customers can edit the shipping address on the thank-you page or under My Account > View order, as long as the order hasn't been fulfilled and is still inside your edit window.
-
-= Can customers cancel their own WooCommerce order? =
-
-Yes, if you turn cancellations on. The order is cancelled in WooCommerce and the customer sees whether a refund was issued or whether the store will process it.
 
 = What happens once an order ships? =
 
@@ -114,6 +112,10 @@ Configured stores send eligibility and update requests from the customer's brows
 
 Yes. It works with block themes, including the Order Confirmation block, and with classic themes. It also supports WooCommerce High-Performance Order Storage (HPOS) and the Cart and Checkout blocks.
 
+= Where can I read the full setup guide? =
+
+The guide at https://shipeditapp.com/woocommerce-change-shipping-address covers setup, edit windows and cancellations.
+
 = Where do I get help? =
 
 Post in this plugin's support forum on WordPress.org, or email support@shipeditapp.com with your store URL.
@@ -128,6 +130,9 @@ Post in this plugin's support forum on WordPress.org, or email support@shipedita
 6. ShipEdit rules: the edit window, address and cancel toggles, and destination checks.
 
 == Changelog ==
+
+= 0.1.10 =
+* Readme and links update.
 
 = 0.1.9 =
 * Added sign-up and settings links so new stores can find ShipEdit company admin.
