@@ -1,0 +1,50 @@
+.shipedit-claims-wrap .shipedit-claims-invite {
+  max-width: 40rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem 1.25rem;
+}
+
+.shipedit-claims-wrap .shipedit-claims-table {
+  margin-top: 1rem;
+}
+
+.shipedit-claims-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.shipedit-claims-photos img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid #c3c4c7;
+  background: #fff;
+}
+
+.shipedit-claims-portal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.shipedit-claims-portal-url {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.35rem 0.5rem;
+  background: #f6f7f7;
+}
+
+.shipedit-claims-messages,
+.shipedit-claims-timeline,
+.shipedit-order-claims {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.shipedit-claims-status-form {
+  margin: 0.5rem 0 1rem;
+}

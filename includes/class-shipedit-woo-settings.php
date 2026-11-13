@@ -31,8 +31,9 @@ final class Settings
     public static function plugin_action_links(array $links): array
     {
         $extra = [
-            'settings' => '<a href="' . esc_url(admin_url('admin.php?page=shipedit-woo')) . '">Settings</a>',
-            'get_started' => '<a href="' . esc_url(self::COMPANY_LOGIN_URL) . '" target="_blank" rel="noopener noreferrer">Get started</a>',
+            'settings' => '<a href="' . esc_url(admin_url('admin.php?page=shipedit-woo')) . '">' . esc_html__('Settings', 'shipedit') . '</a>',
+            'claims' => '<a href="' . esc_url(admin_url('admin.php?page=shipedit-woo-claims')) . '">' . esc_html__('Claims', 'shipedit') . '</a>',
+            'get_started' => '<a href="' . esc_url(self::COMPANY_LOGIN_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Get started', 'shipedit') . '</a>',
         ];
         return array_merge($extra, $links);
     }
@@ -78,6 +79,10 @@ final class Settings
 
     public static function sanitize($input): array
     {
+        // Drop entitlement cache keyed to the previous connection before overwrite.
+        if (class_exists(Api::class)) {
+            Api::clear_entitlement_cache();
+        }
         $input = is_array($input) ? $input : [];
         return [
             'api_base_url' => isset($input['api_base_url'])
@@ -156,6 +161,7 @@ final class Settings
                 <?php submit_button('Save settings'); ?>
             </form>
             <p>Customers see change-address / cancel on the <strong>order received</strong> page and <strong>My Account > View order</strong>, while the edit window is open and the order is unfulfilled.</p>
+            <p>After an order is fulfilled, logged-in customers can use <strong>Report damage</strong> on My Account > View order. Merchants manage claims under <a href="<?php echo esc_url(admin_url('admin.php?page=shipedit-woo-claims')); ?>">WooCommerce > ShipEdit Claims</a>. The integration key stays on the server for claims admin calls and is never exposed in that browser UI.</p>
         </div>
         <?php
     }
