@@ -82,6 +82,7 @@ final class Settings
         // Drop entitlement cache keyed to the previous connection before overwrite.
         if (class_exists(Api::class)) {
             Api::clear_entitlement_cache();
+            Api::clear_barcode_labels_cache();
         }
         $input = is_array($input) ? $input : [];
         return [

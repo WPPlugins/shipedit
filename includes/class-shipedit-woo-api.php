@@ -71,6 +71,61 @@ final class Api
     }
 
     /**
+     * Cache key for the Worker barcode-labels flag (includes the API base so
+     * switching QA/prod does not reuse a stale value).
+     */
+    public static function barcode_labels_cache_key(): string
+    {
+        $settings = self::settings();
+        return 'shipedit_woo_bl_' . md5(
+            $settings['api_base_url'] . '|' . $settings['integration_key']
+        );
+    }
+
+    public static function clear_barcode_labels_cache(): void
+    {
+        $settings = self::settings();
+        if ($settings['api_base_url'] === '' && $settings['integration_key'] === '') {
+            return;
+        }
+        delete_transient(self::barcode_labels_cache_key());
+    }
+
+    /**
+     * Whether the ShipEdit Worker currently has barcode labels on.
+     *
+     * Reads BARCODE_LABELS_ENABLED from GET /api/woo/bootstrap (connected
+     * stores only) and caches the result for one hour.
+     *
+     * - If a cached value exists and the Worker cannot be reached, the cached
+     *   value is kept so a brief outage does not hide or show the page.
+     * - If the store is not connected, or there is no cache yet and the Worker
+     *   cannot be reached, the feature is hidden (prefer hidden).
+     */
+    public static function barcode_labels_enabled(): bool
+    {
+        if (!self::is_configured()) {
+            return false;
+        }
+        $cache_key = self::barcode_labels_cache_key();
+        $cached = get_transient($cache_key);
+        if ($cached === '1') {
+            return true;
+        }
+        if ($cached === '0') {
+            return false;
+        }
+
+        $data = self::get('/api/woo/bootstrap');
+        if (is_wp_error($data) || !is_array($data) || !array_key_exists('barcodeLabelsEnabled', $data)) {
+            return false;
+        }
+        $on = !empty($data['barcodeLabelsEnabled']);
+        set_transient($cache_key, $on ? '1' : '0', HOUR_IN_SECONDS);
+        return $on;
+    }
+
+    /**
      * @param array<string, mixed>|null $body
      * @param array<string, string|int> $query
      * @return array<string, mixed>|\WP_Error

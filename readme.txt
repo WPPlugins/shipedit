@@ -1,11 +1,11 @@
 === ShipEdit ===
 Contributors: cnrcodetech
-Tags: woocommerce, change shipping address, edit order, cancel order, address change, damage claim
+Tags: woocommerce, change shipping address, cancel order, damage claim, barcode labels
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 8.0
@@ -39,6 +39,17 @@ It covers address changes and cancellations before shipping, plus damage claims 
 * Damage claims under WooCommerce > ShipEdit Claims: list and open claims, change status, start an invite from an order, copy or resend the buyer portal link
 * A ShipEdit Claims box on the order edit screen (HPOS and classic) to list that order's claims and start a claim
 
+= Free barcode labels =
+
+WooCommerce > ShipEdit Labels prints barcode labels for your products. No paid plan required; requires connecting the store to ShipEdit.
+
+* Search products and variations, set how many labels each one needs, or load an order and get one label per item it contains
+* Barcode from the SKU (Code 128) by default, or from the product GTIN / UPC / EAN field. When that field is empty or its check digit is wrong, the label falls back to the SKU and the page tells you which products fell back
+* Label sizes: 2.25 x 1.25 in and 2 x 1 in thermal rolls, 30334 labels, and Avery 5160 letter sheets (with a start position for partly used sheets)
+* Optional price on the label
+* History: the last 50 print jobs are listed on the page, with Print again and Reprint with current prices. Only a small record of each job is kept (items, size, options), not the PDF, and it is removed when you delete the plugin
+* The PDF is made in your browser. Product data does not leave your site for this feature
+
 Changes are written to the WooCommerce order itself, so your shipping plugin, 3PL, or anything else that reads the order sees the new address. Claim photos and status live in ShipEdit; WooCommerce keeps a private order note when a claim is filed.
 
 = Who it's for =
@@ -69,6 +80,7 @@ What is sent and when:
 * Tools > Export Personal Data / Erase Personal Data: when a request includes an email, WordPress asks ShipEdit (`/api/woo/claims/export-buyer`, `/api/woo/claims/erase-buyer`) for claim records tied to that email on this connected store.
 * Admin settings screen: settings stay in WordPress options until you save them. No outbound call is made from the settings page itself.
 * Order sync / updates: ShipEdit reads and updates order data through the WooCommerce REST API key and webhooks you authorize from ShipEdit company admin.
+* WooCommerce > ShipEdit Labels: no outbound call. Product and order data is read from WordPress over admin-ajax and the PDF is generated in the browser by the bundled label library.
 
 ShipEdit privacy policy: https://shipeditapp.com/privacy
 
@@ -125,9 +137,13 @@ Yes. ShipEdit emails the company owner after an address change or cancellation. 
 
 The new address is saved on the WooCommerce order, so anything that reads the order afterwards gets the updated address. If your 3PL has already pulled the order, check with them how they pick up changes.
 
+= Which label printers are supported? =
+
+The labels are standard PDFs sized for 2.25 x 1.25 in and 2 x 1 in rolls, 30334 labels, and Avery 5160 sheets. So far they have been checked on screen and with a barcode decoder, not yet on a thermal printer, so print a test label on plain paper and scan it before a full run. Print at 100 percent (actual size).
+
 = Do I need a ShipEdit account? =
 
-Yes. Create a company at https://shipeditapp.com/company/login, connect the store, then paste the API base URL and integration key into WooCommerce > ShipEdit.
+Yes for address changes, cancellations, damage claims, and barcode labels. No paid plan required; requires connecting the store to ShipEdit. Create a company at https://shipeditapp.com/company/login, connect the store, then paste the API base URL and integration key into WooCommerce > ShipEdit.
 
 = What does it cost? =
 
@@ -159,6 +175,12 @@ Post in this plugin's support forum on WordPress.org, or email support@shipedita
 6. ShipEdit rules: the edit window, address and cancel toggles, and destination checks.
 
 == Changelog ==
+
+= 0.3.0 =
+* New WooCommerce > ShipEdit Labels page: free barcode labels for products, variations, and order line items. No paid plan required; requires connecting the store to ShipEdit.
+* Barcode from SKU (Code 128) or from the GTIN / UPC / EAN field (`_global_unique_id`), with a SKU fallback that is shown on the page.
+* Presets: 2.25 x 1.25 in, 2 x 1 in, 30334 labels, Avery 5160 with start position. Optional price.
+* PDF generated in the browser with the bundled @cnr/labels library (assets/vendor/cnr-labels.browser.min.js).
 
 = 0.2.0 =
 * Damage claims inside the same ShipEdit plugin (not a separate plugin).
@@ -198,6 +220,9 @@ Post in this plugin's support forum on WordPress.org, or email support@shipedita
 * Prior connector release (thank-you / My Account panels, settings, block confirmation inject).
 
 == Upgrade Notice ==
+
+= 0.3.0 =
+Adds free barcode labels under WooCommerce > ShipEdit Labels (products, variations, or a whole order). No paid plan required; requires connecting the store to ShipEdit.
 
 = 0.2.0 =
 Adds damage claims admin, order-screen claims, Report damage for logged-in buyers on completed orders, and WordPress privacy export/erase for claim data. Still one plugin (slug shipedit).

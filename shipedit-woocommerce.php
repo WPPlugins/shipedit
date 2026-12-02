@@ -2,8 +2,8 @@
 /**
  * Plugin Name: ShipEdit
  * Plugin URI: https://shipeditapp.com
- * Description: Let customers change shipping address or cancel unfulfilled orders within your ShipEdit edit window, and file damage claims after fulfillment (thank-you and My Account order pages).
- * Version: 0.2.0
+ * Description: Let customers change shipping address or cancel unfulfilled orders within your ShipEdit edit window, file damage claims after fulfillment (thank-you and My Account order pages), and print free barcode labels.
+ * Version: 0.3.0
  * Author: CNR Consulting Services, Inc.
  * Author URI: https://cnrcode.com
  * Requires at least: 6.0
@@ -32,7 +32,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SHIPEDIT_WOO_VERSION', '0.2.0');
+define('SHIPEDIT_WOO_VERSION', '0.3.0');
 define('SHIPEDIT_WOO_PLUGIN_FILE', __FILE__);
 define('SHIPEDIT_WOO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SHIPEDIT_WOO_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -44,6 +44,9 @@ require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-claims-admin
 require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-claims-order.php';
 require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-claims-storefront.php';
 require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-privacy.php';
+require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-label-jobs.php';
+require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-label-nudge.php';
+require_once SHIPEDIT_WOO_PLUGIN_DIR . 'includes/class-shipedit-woo-labels.php';
 
 add_action('plugins_loaded', static function () {
     if (!class_exists('WooCommerce')) {
@@ -55,6 +58,7 @@ add_action('plugins_loaded', static function () {
     \ShipEdit\WooCommerce\Claims_Order::init();
     \ShipEdit\WooCommerce\Claims_Storefront::init();
     \ShipEdit\WooCommerce\Privacy::init();
+    \ShipEdit\WooCommerce\Labels_Admin::init();
 });
 
 add_action('before_woocommerce_init', static function () {
