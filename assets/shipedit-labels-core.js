@@ -105,6 +105,25 @@
     return { ok: true, barcode: sku, symbology: "code128", fallback: false, notice: null };
   }
 
+  /**
+   * Whether a row can print for the current barcode source, plus a short
+   * reason for the search Add button and the selected-items table.
+   * source "sku": needs a printable SKU. source "gtin": needs a valid UPC/EAN
+   * or a fallback the printer can use (SKU, or the raw barcode as Code 128).
+   */
+  function rowPrintability(row, source) {
+    var src = source === "gtin" ? "gtin" : "sku";
+    var pick = selectBarcode(row, src);
+    if (pick.ok) return { ok: true, shortReason: null, notice: pick.notice || null };
+    var shortReason;
+    if (src === "sku") {
+      shortReason = trimStr(row && row.sku) ? "SKU not printable" : "No SKU";
+    } else {
+      shortReason = "No valid UPC/EAN";
+    }
+    return { ok: false, shortReason: shortReason, notice: pick.notice || null };
+  }
+
   /** Price text for the label. Uses Intl currency formatting when available. */
   function formatPrice(amount, currency, locale) {
     var n = Number(amount);
@@ -163,6 +182,41 @@
       total += qty;
     });
     return { items: items, notices: notices, total: total, rowIndexes: rowIndexes };
+  }
+
+  var EMPTY_QTY_ERROR = "Add at least one product with a label quantity above 0.";
+  var ALL_SKIPPED_ERROR =
+    "No labels to print: every selected item was skipped (see above). Add a SKU or switch Barcode to UPC/EAN.";
+
+  /** "N label(s) will print." plus a skip count when some selected rows cannot print. */
+  function printCountText(built, rowCount) {
+    if (!rowCount) return "";
+    var skipped = 0;
+    (built && built.notices ? built.notices : []).forEach(function (n) {
+      if (n && n.skipped) skipped += 1;
+    });
+    var text = String((built && built.total) || 0) + " label(s) will print.";
+    if (skipped) text += " " + skipped + " item(s) skipped.";
+    return text;
+  }
+
+  /**
+   * Error when a print produced no items. Distinguishes "no quantities" from
+   * "every selected item was skipped".
+   */
+  function emptyPrintError(built, rows) {
+    var hasQty = false;
+    (rows || []).forEach(function (r) {
+      if (clampQty(r && r.quantity) > 0) hasQty = true;
+    });
+    var skipped = 0;
+    (built && built.notices ? built.notices : []).forEach(function (n) {
+      if (n && n.skipped) skipped += 1;
+    });
+    if (hasQty && skipped && !(built && built.items && built.items.length)) {
+      return ALL_SKIPPED_ERROR;
+    }
+    return EMPTY_QTY_ERROR;
   }
 
   function presetById(id) {
@@ -261,6 +315,21 @@
     "  margin: 0;",
     "  padding: 0.3rem 0.6rem;",
     "  font-size: 0.85em;",
+    "}",
+    ".se-labels-skip-reason {",
+    "  color: #8a2424;",
+    "  font-weight: 600;",
+    "  font-size: 0.85em;",
+    "}",
+    ".se-labels-pager {",
+    "  display: flex;",
+    "  flex-wrap: wrap;",
+    "  gap: 0.5rem;",
+    "  align-items: center;",
+    "  margin: 0.5rem 0 0;",
+    "}",
+    "tr.se-labels-row-skip {",
+    "  background: #fef7f7;",
     "}",
   ].join("\n");
 
@@ -468,7 +537,7 @@
     var who = item ? trimStr(item.title) + ": " : "";
     switch (code) {
       case "EMPTY_INPUT":
-        return "Add at least one product with a label quantity above 0.";
+        return EMPTY_QTY_ERROR;
       case "EMPTY_BARCODE":
         return who + "the barcode is empty.";
       case "INVALID_SYMBOLOGY":
@@ -494,7 +563,7 @@
       case "OFFSET_OUT_OF_RANGE":
         return "The position adjustment leaves too little room inside the label's safe margin. Reduce the offset or the scale and try again.";
       case "ALL_SKIPPED":
-        return "No labels could be printed. See the notes for why each one was skipped.";
+        return "No labels to print: every selected item was skipped (see above).";
       case "INVALID_SCALE":
         return "Scale must be a number from 0.9 to 1.1.";
       case "INTERNAL":
@@ -738,8 +807,13 @@
     classifyGtin: classifyGtin,
     isCode128Safe: isCode128Safe,
     selectBarcode: selectBarcode,
+    rowPrintability: rowPrintability,
     formatPrice: formatPrice,
     buildLabelItems: buildLabelItems,
+    printCountText: printCountText,
+    emptyPrintError: emptyPrintError,
+    EMPTY_QTY_ERROR: EMPTY_QTY_ERROR,
+    ALL_SKIPPED_ERROR: ALL_SKIPPED_ERROR,
     renderOptions: renderOptions,
     presetById: presetById,
     rowKey: rowKey,

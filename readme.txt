@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 8.0
@@ -176,6 +176,12 @@ Post in this plugin's support forum on WordPress.org, or email support@shipedita
 
 == Changelog ==
 
+= 0.3.1 =
+* Labels search pages with Next and Previous.
+* Add is disabled when a result cannot be printed for the selected barcode source, with a short reason. Changing the barcode source updates that.
+* When every selected item is skipped, the page shows a clear all-skipped error instead of a zero-quantity error, and unprintable rows are flagged in the table.
+* Clear all removes every row from the print list.
+
 = 0.3.0 =
 * New WooCommerce > ShipEdit Labels page: free barcode labels for products, variations, and order line items. No paid plan required; requires connecting the store to ShipEdit.
 * Barcode from SKU (Code 128) or from the GTIN / UPC / EAN field (`_global_unique_id`), with a SKU fallback that is shown on the page.
@@ -220,6 +226,9 @@ Post in this plugin's support forum on WordPress.org, or email support@shipedita
 * Prior connector release (thank-you / My Account panels, settings, block confirmation inject).
 
 == Upgrade Notice ==
+
+= 0.3.1 =
+Labels search paging, clearer skip errors, and Clear all on the Labels page.
 
 = 0.3.0 =
 Adds free barcode labels under WooCommerce > ShipEdit Labels (products, variations, or a whole order). No paid plan required; requires connecting the store to ShipEdit.

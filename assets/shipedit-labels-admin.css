@@ -36,3 +36,10 @@
   padding-left: 1.25rem;
   color: #50575e;
 }
+
+.shipedit-labels-wrap h2 #shipedit-labels-clear {
+  margin-left: 0.75rem;
+  font-size: 13px;
+  font-weight: 400;
+  vertical-align: middle;
+}

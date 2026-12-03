@@ -15,6 +15,8 @@
   var nudge = Core.normalizeNudge(cfg.nudge);
   var origin = { orders: [], manual: false };
   var jobs = [];
+  var lastResults = [];
+  var lastSearch = { q: "", page: 1, hasNextPage: false, hasPrevPage: false };
 
   function $(id) {
     return document.getElementById(id);
@@ -64,22 +66,59 @@
     return r.variantTitle ? r.title + " - " + r.variantTitle : r.title;
   }
 
+  function currentSource() {
+    return $("shipedit-labels-source").value === "gtin" ? "gtin" : "sku";
+  }
+
+  function flaggedCell(value, reason, placeHere) {
+    if (placeHere && reason) {
+      if (!value) return '<span class="se-labels-skip-reason">' + esc(reason) + "</span>";
+      return esc(value) + ' <span class="se-labels-skip-reason">(' + esc(reason) + ")</span>";
+    }
+    return esc(value || "");
+  }
+
+  function skuSkipReason(reason) {
+    return reason === "No SKU" || reason === "SKU not printable";
+  }
+
+  function paintPager() {
+    var pager = $("shipedit-labels-pager");
+    var prev = $("shipedit-labels-prev");
+    var next = $("shipedit-labels-next");
+    if (!pager || !prev || !next) return;
+    var hasPrev = Boolean(lastSearch.hasPrevPage);
+    var hasNext = Boolean(lastSearch.hasNextPage);
+    prev.hidden = !hasPrev;
+    next.hidden = !hasNext;
+    pager.hidden = !hasPrev && !hasNext;
+  }
+
   function renderResults(found) {
     var body = $("shipedit-labels-results");
+    lastResults = found && found.length ? found.slice() : [];
     body.innerHTML = "";
-    if (!found.length) {
+    if (!lastResults.length) {
       body.innerHTML = '<tr><td class="description">No products matched.</td></tr>';
       return;
     }
-    found.forEach(function (r) {
+    var source = currentSource();
+    lastResults.forEach(function (r) {
       var tr = document.createElement("tr");
+      var printable = Core.rowPrintability(r, source);
+      var addCell = printable.ok
+        ? '<button type="button" class="button">Add</button>'
+        : '<button type="button" class="button" disabled>Add</button> <span class="se-labels-skip-reason">' +
+          esc(printable.shortReason) + "</span>";
       tr.innerHTML =
         "<td>" + esc(rowName(r)) + "</td><td>" + esc(r.sku || "No SKU") + "</td><td>" + esc(r.barcode || "") +
-        '</td><td><button type="button" class="button">Add</button></td>';
-      tr.querySelector("button").addEventListener("click", function () {
-        origin.manual = true;
-        addRows([r]);
-      });
+        "</td><td>" + addCell + "</td>";
+      if (printable.ok) {
+        tr.querySelector("button").addEventListener("click", function () {
+          origin.manual = true;
+          addRows([r]);
+        });
+      }
       body.appendChild(tr);
     });
   }
@@ -100,10 +139,15 @@
     var body = $("shipedit-labels-rows");
     body.innerHTML = "";
     if (!rows.length) body.innerHTML = '<tr><td colspan="5" class="description">Nothing added yet.</td></tr>';
+    var source = currentSource();
     rows.forEach(function (r, i) {
       var tr = document.createElement("tr");
+      var printable = Core.rowPrintability(r, source);
+      var reason = printable.ok ? "" : printable.shortReason;
+      if (!printable.ok) tr.className = "se-labels-row-skip";
       tr.innerHTML =
-        "<td>" + esc(rowName(r)) + "</td><td>" + esc(r.sku || "") + "</td><td>" + esc(r.barcode || "") + "</td>" +
+        "<td>" + esc(rowName(r)) + "</td><td>" + flaggedCell(r.sku || "", reason, skuSkipReason(reason)) +
+        "</td><td>" + flaggedCell(r.barcode || "", reason, reason === "No valid UPC/EAN") + "</td>" +
         '<td><input type="number" class="shipedit-labels-qty" min="0" max="' + Core.MAX_COPIES_PER_ROW + '" value="' + r.quantity + '" /></td>' +
         '<td><button type="button" class="button-link">Remove</button></td>';
       tr.querySelector("input").addEventListener("change", function (e) {
@@ -141,7 +185,7 @@
   function summary() {
     var s = state();
     var built = Core.buildLabelItems(rows, { source: s.source, locale: document.documentElement.lang || navigator.language });
-    $("shipedit-labels-total").textContent = rows.length ? built.total + " label(s) will print. " : "";
+    $("shipedit-labels-total").textContent = Core.printCountText(built, rows.length);
     showNotices(built.notices);
     var preset = Core.presetById(s.preset);
     $("shipedit-labels-start-row").hidden = !(preset && preset.sheet);
@@ -152,7 +196,7 @@
     setError("");
     var built = summary();
     if (!built.items.length) {
-      setError("Add at least one product with a label quantity above 0.");
+      setError(Core.emptyPrintError(built, rows));
       return Promise.resolve(null);
     }
     if (!window.CnrLabels) {
@@ -408,6 +452,9 @@
     $("shipedit-labels-search-form").hidden = mode !== "search";
     $("shipedit-labels-order-form").hidden = mode !== "order";
     $("shipedit-labels-results").innerHTML = "";
+    lastResults = [];
+    lastSearch = { q: "", page: 1, hasNextPage: false, hasPrevPage: false };
+    paintPager();
     setStatus("");
   }
 
@@ -424,18 +471,37 @@
     });
   });
 
-  $("shipedit-labels-search-form").addEventListener("submit", function (e) {
-    e.preventDefault();
+  function runSearch(page, fresh) {
+    var q = fresh ? $("shipedit-labels-q").value.trim() : lastSearch.q;
+    if (!page || page < 1) page = 1;
     setStatus("Searching...");
-    ajax("shipedit_labels_search", { q: $("shipedit-labels-q").value.trim() }).then(
+    ajax("shipedit_labels_search", { q: q, page: String(page) }).then(
       function (data) {
+        lastSearch = {
+          q: q,
+          page: Number(data.page) || page,
+          hasNextPage: Boolean(data.hasNextPage),
+          hasPrevPage: Boolean(data.hasPrevPage) || (Number(data.page) || page) > 1,
+        };
         renderResults(data.rows || []);
+        paintPager();
         setStatus("");
       },
       function (err) {
         setStatus(err.message);
       }
     );
+  }
+
+  $("shipedit-labels-search-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    runSearch(1, true);
+  });
+  $("shipedit-labels-prev").addEventListener("click", function () {
+    runSearch(Math.max(1, (lastSearch.page || 1) - 1));
+  });
+  $("shipedit-labels-next").addEventListener("click", function () {
+    runSearch((lastSearch.page || 1) + 1);
   });
 
   $("shipedit-labels-order-form").addEventListener("submit", function (e) {
@@ -463,12 +529,17 @@
   });
 
   $("shipedit-labels-clear").addEventListener("click", function () {
+    if (rows.length > 5 && !window.confirm("Clear all selected products?")) return;
     rows = [];
     origin = { orders: [], manual: false };
     renderRows();
   });
-  ["shipedit-labels-preset", "shipedit-labels-source", "shipedit-labels-show-price", "shipedit-labels-start"].forEach(function (id) {
+  ["shipedit-labels-preset", "shipedit-labels-show-price", "shipedit-labels-start"].forEach(function (id) {
     $(id).addEventListener("change", summary);
+  });
+  $("shipedit-labels-source").addEventListener("change", function () {
+    if (lastResults.length) renderResults(lastResults);
+    renderRows();
   });
   $("shipedit-labels-preset").addEventListener("change", reclampNudge);
   ["shipedit-labels-nudge-x", "shipedit-labels-nudge-y", "shipedit-labels-nudge-scale"].forEach(function (id) {

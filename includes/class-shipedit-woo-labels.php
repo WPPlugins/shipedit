@@ -18,6 +18,8 @@ final class Labels_Admin
     public const PAGE_SLUG = 'shipedit-woo-labels';
     public const NONCE_ACTION = 'shipedit_labels';
     public const SEARCH_LIMIT = 30;
+    public const SEARCH_PAGE_SIZE = 25;
+    public const SEARCH_FETCH_CAP = 200;
     public const MAX_ORDER_LINES = 250;
 
     public static function init(): void
@@ -136,11 +138,16 @@ final class Labels_Admin
                     <button type="submit" class="button"><?php esc_html_e('Load items', 'shipedit'); ?></button>
                 </form>
                 <table class="widefat striped shipedit-labels-results"><tbody id="shipedit-labels-results"></tbody></table>
+                <p class="se-labels-pager shipedit-labels-inline" id="shipedit-labels-pager" hidden>
+                    <button type="button" class="button" id="shipedit-labels-prev" hidden><?php esc_html_e('Previous', 'shipedit'); ?></button>
+                    <button type="button" class="button" id="shipedit-labels-next" hidden><?php esc_html_e('Next', 'shipedit'); ?></button>
+                </p>
                 <p id="shipedit-labels-status" class="description" role="status"></p>
             </div>
 
             <div class="shipedit-labels-card">
-                <h2><?php esc_html_e('Labels to print', 'shipedit'); ?></h2>
+                <h2><?php esc_html_e('Labels to print', 'shipedit'); ?>
+                    <button type="button" class="button-link" id="shipedit-labels-clear"><?php esc_html_e('Clear all', 'shipedit'); ?></button></h2>
                 <table class="widefat striped">
                     <thead><tr>
                         <th><?php esc_html_e('Product', 'shipedit'); ?></th>
@@ -151,8 +158,7 @@ final class Labels_Admin
                     </tr></thead>
                     <tbody id="shipedit-labels-rows"></tbody>
                 </table>
-                <p><span id="shipedit-labels-total" class="description"></span>
-                    <button type="button" class="button-link" id="shipedit-labels-clear"><?php esc_html_e('Clear', 'shipedit'); ?></button></p>
+                <p><span id="shipedit-labels-total" class="description"></span></p>
             </div>
 
             <div class="shipedit-labels-card">
@@ -295,28 +301,44 @@ final class Labels_Admin
         ];
     }
 
-    public static function ajax_search(): void
+    /** 1-based page from a request value. */
+    public static function search_page_number($raw): int
     {
-        self::guard();
-        $term = isset($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '';
-        $term = substr(trim($term), 0, 100);
-        $currency = get_woocommerce_currency();
+        $page = (int) $raw;
+        return $page < 1 ? 1 : $page;
+    }
 
-        if ($term === '') {
-            $ids = wc_get_products([
-                'limit' => self::SEARCH_LIMIT,
-                'orderby' => 'date',
-                'order' => 'DESC',
-                'return' => 'ids',
-                'status' => ['publish', 'private', 'draft'],
-            ]);
-        } else {
-            $store = \WC_Data_Store::load('product');
-            $ids = $store->search_products($term, '', true, false, self::SEARCH_LIMIT);
-        }
+    /**
+     * Slice unique search rows into a page. hasNextPage is true when more
+     * collected rows exist, or when the caller already knows more products remain.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @return array{rows: array<int, array<string, mixed>>, page: int, hasPrevPage: bool, hasNextPage: bool}
+     */
+    public static function paginate_rows(array $rows, int $page, int $per_page, bool $maybe_more = false): array
+    {
+        $page = self::search_page_number($page);
+        $per_page = max(1, $per_page);
+        $offset = ($page - 1) * $per_page;
+        $slice = array_values(array_slice($rows, $offset, $per_page));
+        return [
+            'rows' => $slice,
+            'page' => $page,
+            'hasPrevPage' => $page > 1,
+            'hasNextPage' => ($offset + $per_page < count($rows)) || ($maybe_more && count($slice) === $per_page),
+        ];
+    }
 
+    /**
+     * Expand product ids to unique printable rows (variations, not parents).
+     *
+     * @param array<int, mixed> $ids
+     * @return array<int, array<string, mixed>>
+     */
+    public static function rows_from_product_ids(array $ids, string $currency): array
+    {
         $rows = [];
-        foreach (array_filter(array_map('absint', (array) $ids)) as $id) {
+        foreach (array_filter(array_map('absint', $ids)) as $id) {
             $product = wc_get_product($id);
             if (!$product) {
                 continue;
@@ -335,16 +357,66 @@ final class Labels_Admin
                 continue;
             }
             $rows[] = self::product_row($product, 1, (string) $product->get_price(), $currency);
-            if (count($rows) >= self::SEARCH_LIMIT * 2) {
-                break;
-            }
         }
         // search_products can return a variation and its parent: keep one row per id.
         $unique = [];
         foreach ($rows as $row) {
             $unique[$row['variantId']] = $row;
         }
-        wp_send_json_success(['rows' => array_values($unique), 'nextCursor' => null]);
+        return array_values($unique);
+    }
+
+    public static function ajax_search(): void
+    {
+        self::guard();
+        $term = isset($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '';
+        $term = substr(trim($term), 0, 100);
+        $page = self::search_page_number(isset($_GET['page']) ? wp_unslash($_GET['page']) : 1);
+        $per = self::SEARCH_PAGE_SIZE;
+        $need = min(self::SEARCH_FETCH_CAP, $page * $per + 1);
+        $currency = get_woocommerce_currency();
+
+        $unique = [];
+        $maybe_more = false;
+        if ($term === '') {
+            $product_page = 1;
+            $chunk = $per;
+            do {
+                $ids = wc_get_products([
+                    'limit' => $chunk,
+                    'page' => $product_page,
+                    'orderby' => 'date',
+                    'order' => 'DESC',
+                    'return' => 'ids',
+                    'status' => ['publish', 'private', 'draft'],
+                ]);
+                $ids = (array) $ids;
+                $got = count($ids);
+                foreach (self::rows_from_product_ids($ids, $currency) as $row) {
+                    $unique[$row['variantId']] = $row;
+                }
+                $maybe_more = $got === $chunk;
+                $product_page++;
+            } while (count($unique) < $need && $maybe_more && (($product_page - 1) * $chunk) < self::SEARCH_FETCH_CAP);
+        } else {
+            $store = \WC_Data_Store::load('product');
+            $id_limit = min(self::SEARCH_FETCH_CAP, max($need, $per));
+            $ids = $store->search_products($term, '', true, false, $id_limit);
+            $ids = (array) $ids;
+            foreach (self::rows_from_product_ids($ids, $currency) as $row) {
+                $unique[$row['variantId']] = $row;
+            }
+            $maybe_more = count($ids) >= $id_limit;
+        }
+
+        $paged = self::paginate_rows(array_values($unique), $page, $per, $maybe_more);
+        wp_send_json_success([
+            'rows' => $paged['rows'],
+            'page' => $paged['page'],
+            'hasPrevPage' => $paged['hasPrevPage'],
+            'hasNextPage' => $paged['hasNextPage'],
+            'nextCursor' => null,
+        ]);
     }
 
     /** Order id from "1234" or "#1234"; sequential order number plugins can map it. */
